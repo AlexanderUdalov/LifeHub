@@ -21,4 +21,7 @@ public class TaskItem
 
     /// <summary>Manual sort order for "Today" and "Inbox" lists. Null = end of list. Reset when due date changes.</summary>
     public int? SortOrder { get; set; }
+
+    public int PomodoroEstimate { get; set; }
+    public int PomodoroCompleted { get; set; }
 }

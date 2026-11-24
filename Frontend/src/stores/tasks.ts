@@ -11,7 +11,7 @@ import {
   type TaskDTO,
   type UpdateTaskRequest,
 } from '@/api/TasksAPI'
-import { isToday, startOfDay, startOfUtcDay, toUtcDateOnlyIso } from '@/utils/dateOnly'
+import { startOfDay, startOfUtcDay, toDateOnlyString, toUtcDateOnlyIso } from '@/utils/dateOnly'
 
 const COMPLETED_PAGE_SIZE = 20
 
@@ -51,6 +51,8 @@ export const useTasksStore = defineStore('tasks', () => {
   const isLoading = ref(false)
   const isLoadingMoreCompleted = ref(false)
   const historyCache = new Map<string, TaskDTO>()
+  const currentDay = ref(toDateOnlyString(new Date()))
+  function refreshCurrentDay() { currentDay.value = toDateOnlyString(new Date()) }
   function rememberHistory(list: TaskDTO[]) {
     for (const task of list) historyCache.set(task.id, task)
   }
@@ -177,7 +179,7 @@ export const useTasksStore = defineStore('tasks', () => {
 
   const todayTasks = computed(() => {
     const list = tasks.value.filter(
-      (t) => !t.completionDate && t.dueDate && isToday(new Date(t.dueDate)),
+      (t) => !t.completionDate && t.dueDate && toDateOnlyString(new Date(t.dueDate)) === currentDay.value,
     )
     return list.sort((a, b) => sortByOrder(a.sortOrder as number, b.sortOrder as number))
   })
@@ -336,6 +338,7 @@ export const useTasksStore = defineStore('tasks', () => {
 
   return {
     tasks,
+    refreshCurrentDay,
     completedTasks,
     completedTotal,
     completedTasksList,

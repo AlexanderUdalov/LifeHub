@@ -17,6 +17,7 @@ import type { LifeAreaDTO } from '@/api/LifeAreasAPI'
 import { type TaskDTO } from '@/api/TasksAPI'
 import { useLifeAreasStore } from '@/stores/lifeAreas'
 import { useGoalsStore } from '@/stores/goals'
+import { usePomodoroStore } from '@/stores/pomodoro'
 
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
@@ -33,6 +34,7 @@ type EditContext =
 const editContext = ref<EditContext>(null)
 const lifeAreasStore = useLifeAreasStore()
 const goalsStore = useGoalsStore()
+usePomodoroStore()
 
 const router = useRouter()
 const route = useRoute()

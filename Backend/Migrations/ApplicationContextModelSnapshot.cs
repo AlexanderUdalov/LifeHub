@@ -425,6 +425,94 @@ namespace LifeHub_Backend.Migrations
                     b.ToTable("LifeFocuses");
                 });
 
+            modelBuilder.Entity("LifeHub.Models.PomodoroInterval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TaskTitle")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WorkMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaskId");
+
+                    b.HasIndex("UserId", "CompletedAt");
+
+                    b.ToTable("PomodoroIntervals");
+                });
+
+            modelBuilder.Entity("LifeHub.Models.PomodoroTimer", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("BreakMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("Deadline")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DurationSeconds")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Phase")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<double>("RemainingSeconds")
+                        .HasColumnType("REAL");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SessionWorkMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("TaskId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TaskTitle")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("WorkMinutes")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("TaskId");
+
+                    b.ToTable("PomodoroTimers");
+                });
+
             modelBuilder.Entity("LifeHub.Models.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -477,6 +565,12 @@ namespace LifeHub_Backend.Migrations
 
                     b.Property<Guid?>("LifeAreaId")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("PomodoroCompleted")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("PomodoroEstimate")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("RecurrenceRule")
                         .HasColumnType("TEXT");
@@ -729,6 +823,34 @@ namespace LifeHub_Backend.Migrations
                 {
                     b.HasOne("LifeHub.Models.User", null)
                         .WithMany("Focuses")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeHub.Models.PomodoroInterval", b =>
+                {
+                    b.HasOne("LifeHub.Models.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LifeHub.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeHub.Models.PomodoroTimer", b =>
+                {
+                    b.HasOne("LifeHub.Models.TaskItem", null)
+                        .WithMany()
+                        .HasForeignKey("TaskId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("LifeHub.Models.User", null)
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

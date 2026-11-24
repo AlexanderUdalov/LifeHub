@@ -129,6 +129,7 @@ const showDeadlineRow = computed(
         <label for="completed" class="title title-clickable" :class="{ completed: localCompleted }">
           {{ props.compact && hasDescription ? `${task.title}…` : task.title }}
         </label>
+        <slot name="actions" />
         <div v-if="draggable" class="drag-handle" @pointerdown.prevent.stop="emit('drag-start', $event)">
           <i class="pi pi-bars" />
         </div>
@@ -167,6 +168,7 @@ const showDeadlineRow = computed(
         </span>
       </div>
     </template>
+    <template v-if="$slots.footer" #footer><slot name="footer" /></template>
   </BaseCard>
 </template>
 

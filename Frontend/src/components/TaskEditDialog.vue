@@ -46,7 +46,9 @@ const localTask = ref<TaskDTO>({
   recurrenceRule: props.task?.recurrenceRule ?? null,
   goalId: props.task?.goalId ? props.task.goalId : null,
   lifeAreaId: props.task?.lifeAreaId ? props.task.lifeAreaId : null,
-  sortOrder: props.task?.sortOrder ?? null
+  sortOrder: props.task?.sortOrder ?? null,
+  pomodoroEstimate: props.task?.pomodoroEstimate ?? 0,
+  pomodoroCompleted: props.task?.pomodoroCompleted ?? 0,
 })
 
 const dueDateAsDate = computed<Date | null>({

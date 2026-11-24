@@ -2090,6 +2090,285 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pomodoro": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PomodoroStateDTO"];
+                        "application/json": components["schemas"]["PomodoroStateDTO"];
+                        "text/json": components["schemas"]["PomodoroStateDTO"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pomodoro/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PomodoroSettingsRequest"];
+                    "text/json": components["schemas"]["PomodoroSettingsRequest"];
+                    "application/*+json": components["schemas"]["PomodoroSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PomodoroStateDTO"];
+                        "application/json": components["schemas"]["PomodoroStateDTO"];
+                        "text/json": components["schemas"]["PomodoroStateDTO"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pomodoro/tasks/{id}/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PomodoroEstimateRequest"];
+                    "text/json": components["schemas"]["PomodoroEstimateRequest"];
+                    "application/*+json": components["schemas"]["PomodoroEstimateRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PomodoroStateDTO"];
+                        "application/json": components["schemas"]["PomodoroStateDTO"];
+                        "text/json": components["schemas"]["PomodoroStateDTO"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pomodoro/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartPomodoroRequest"];
+                    "text/json": components["schemas"]["StartPomodoroRequest"];
+                    "application/*+json": components["schemas"]["StartPomodoroRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PomodoroStateDTO"];
+                        "application/json": components["schemas"]["PomodoroStateDTO"];
+                        "text/json": components["schemas"]["PomodoroStateDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pomodoro/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PomodoroStateDTO"];
+                        "application/json": components["schemas"]["PomodoroStateDTO"];
+                        "text/json": components["schemas"]["PomodoroStateDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pomodoro/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PomodoroStateDTO"];
+                        "application/json": components["schemas"]["PomodoroStateDTO"];
+                        "text/json": components["schemas"]["PomodoroStateDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pomodoro/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PomodoroStateDTO"];
+                        "application/json": components["schemas"]["PomodoroStateDTO"];
+                        "text/json": components["schemas"]["PomodoroStateDTO"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tasks": {
         parameters: {
             query?: never;
@@ -2559,6 +2838,63 @@ export interface components {
             /** Format: date-time */
             eventAt: null | string;
         };
+        PomodoroEstimateRequest: {
+            /** Format: int32 */
+            intervals: number | string;
+        };
+        PomodoroIntervalDTO: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            taskId: null | string;
+            taskTitle: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            completedAt: string;
+            /** Format: int32 */
+            workMinutes: number | string;
+        };
+        PomodoroProgressDTO: {
+            /** Format: uuid */
+            taskId: string;
+            /** Format: int32 */
+            estimate: number | string;
+            /** Format: int32 */
+            completed: number | string;
+        };
+        PomodoroSettingsRequest: {
+            /** Format: int32 */
+            workMinutes: number | string;
+            /** Format: int32 */
+            breakMinutes: number | string;
+        };
+        PomodoroStateDTO: {
+            /** Format: int32 */
+            workMinutes: number | string;
+            /** Format: int32 */
+            breakMinutes: number | string;
+            /** Format: date-time */
+            serverNow: string;
+            timer: components["schemas"]["PomodoroTimerDTO"];
+            progress: components["schemas"]["PomodoroProgressDTO"][];
+            history: components["schemas"]["PomodoroIntervalDTO"][];
+        };
+        PomodoroTimerDTO: {
+            phase: string;
+            status: string;
+            /** Format: uuid */
+            taskId: null | string;
+            taskTitle: null | string;
+            /** Format: date-time */
+            startedAt: null | string;
+            /** Format: date-time */
+            deadline: null | string;
+            /** Format: double */
+            remainingSeconds: number | string;
+            /** Format: int32 */
+            durationSeconds: number | string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -2600,6 +2936,10 @@ export interface components {
             /** Format: date-time */
             resetAt: null | string;
         };
+        StartPomodoroRequest: {
+            /** Format: uuid */
+            taskId: string;
+        };
         StartReflectionRequest: {
             /** Format: int32 */
             periodDays: number | string;
@@ -2627,6 +2967,16 @@ export interface components {
             lifeAreaId: null | string;
             /** Format: int32 */
             sortOrder: null | number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            pomodoroEstimate: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            pomodoroCompleted: number | string;
         };
         TriggerGuidanceSlideDTO: {
             text: string;

@@ -20,10 +20,24 @@ public class ApplicationContext(DbContextOptions<ApplicationContext> options) : 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
     public DbSet<DayFeedback> DayFeedbacks => Set<DayFeedback>();
+    public DbSet<PomodoroTimer> PomodoroTimers => Set<PomodoroTimer>();
+    public DbSet<PomodoroInterval> PomodoroIntervals => Set<PomodoroInterval>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<PomodoroTimer>().HasKey(t => t.UserId);
+        modelBuilder.Entity<PomodoroTimer>().Property(t => t.Revision).IsConcurrencyToken();
+        modelBuilder.Entity<PomodoroTimer>().HasOne<User>().WithMany()
+            .HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<PomodoroTimer>().HasOne<TaskItem>().WithMany()
+            .HasForeignKey(t => t.TaskId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<PomodoroInterval>().HasOne<User>().WithMany()
+            .HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<PomodoroInterval>().HasOne<TaskItem>().WithMany()
+            .HasForeignKey(i => i.TaskId).OnDelete(DeleteBehavior.SetNull);
+        modelBuilder.Entity<PomodoroInterval>().HasIndex(i => new { i.UserId, i.CompletedAt });
 
         modelBuilder.Entity<HabitSchedule>()
             .HasOne(x => x.Habit).WithMany(x => x.Schedules)

@@ -1,8 +1,8 @@
-export type TaskViewMode = 'standard' | 'compact' | 'calendar'
+export type TaskViewMode = 'standard' | 'compact' | 'calendar' | 'pomodoro'
 
 const TASK_VIEW_MODE_STORAGE_KEY = 'task-view-mode'
 
-const VALID_MODES: TaskViewMode[] = ['standard', 'compact', 'calendar']
+const VALID_MODES: TaskViewMode[] = ['standard', 'compact', 'calendar', 'pomodoro']
 
 function isValidMode(raw: string | null): raw is TaskViewMode {
   return raw !== null && VALID_MODES.includes(raw as TaskViewMode)

@@ -12,7 +12,9 @@ public record TaskDTO
     string? RecurrenceRule,
     Guid? GoalId,
     Guid? LifeAreaId,
-    int? SortOrder
+    int? SortOrder,
+    int PomodoroEstimate = 0,
+    int PomodoroCompleted = 0
 );
 
 public record CreateTaskRequest(
@@ -52,6 +54,8 @@ public static class TaskMapping
             task.RecurrenceRule,
             task.GoalId,
             task.LifeAreaId,
-            task.SortOrder
+            task.SortOrder,
+            task.PomodoroEstimate,
+            task.PomodoroCompleted
         );
 }

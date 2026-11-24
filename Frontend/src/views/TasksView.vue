@@ -1,17 +1,16 @@
 <script setup lang="ts">
 defineOptions({ name: 'TasksView' })
-import { onMounted, computed, ref, watch } from 'vue'
+import { onMounted, onBeforeUnmount, onDeactivated, computed, ref, watch } from 'vue'
 
 import Accordion from 'primevue/accordion'
-import AccordionPanel from 'primevue/accordionpanel'
-import AccordionHeader from 'primevue/accordionheader'
-import AccordionContent from 'primevue/accordioncontent'
 import Badge from 'primevue/badge'
 import Button from 'primevue/button'
 import DatePicker from 'primevue/datepicker'
 import Skeleton from 'primevue/skeleton'
 import EmptyState from '@/components/EmptyState.vue'
 import TaskCard from '@/components/TaskCard.vue'
+import TaskListSection from '@/components/TaskListSection.vue'
+import PomodoroTasks from '@/components/PomodoroTasks.vue'
 import InfiniteLoadTrigger from '@/components/InfiniteLoadTrigger.vue'
 import { type TaskDTO } from '@/api/TasksAPI'
 import { useI18n } from 'vue-i18n'
@@ -37,6 +36,7 @@ const taskViewModeOptions = computed(() => [
   { label: t('profile-view.task-list-view-standard'), value: 'standard' as TaskViewMode, icon: 'pi pi-bars' },
   { label: t('profile-view.task-list-view-compact'), value: 'compact' as TaskViewMode, icon: 'pi pi-align-justify' },
   { label: t('profile-view.task-list-view-calendar'), value: 'calendar' as TaskViewMode, icon: 'pi pi-calendar' },
+  { label: t('profile-view.task-list-view-pomodoro'), value: 'pomodoro' as TaskViewMode, icon: 'pi pi-stopwatch' },
 ])
 
 function onTaskViewModeChange(mode: TaskViewMode | null | undefined) {
@@ -160,8 +160,16 @@ function calendarCellKey(date: { year: number; month: number; day: number }): st
 
 const dropSectionKey = ref<string | null>(null)
 const dropIndex = ref(0)
+const reorderError = ref(false)
+let cancelDrag: (() => void) | null = null
+const cleanupDrag = () => cancelDrag?.()
+onBeforeUnmount(cleanupDrag)
+onDeactivated(cleanupDrag)
+watch(taskViewMode, cleanupDrag)
 
 function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent) {
+  cleanupDrag()
+  reorderError.value = false
   if (!(_event.target instanceof HTMLElement)) return
 
   const container = _event.target.closest('[data-draggable-list]')
@@ -196,10 +204,13 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
     document.removeEventListener('pointercancel', cleanup)
     document.body.style.cursor = ''
     document.body.style.touchAction = ''
+    dropSectionKey.value = null
+    cancelDrag = null
   }
 
   async function onPointerUp(e: PointerEvent) {
     cleanup()
+    try {
 
     const toIndex = getTargetIndex(e.clientY)
     if (toIndex === fromIndex) {
@@ -235,9 +246,13 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
 
     await tasksStore.reorderTasksInList(newOrder)
     dropSectionKey.value = null
+    } catch {
+      reorderError.value = true
+    }
   }
 
   const fromIndex = taskIndex
+  cancelDrag = cleanup
   document.body.style.cursor = 'grabbing'
   document.body.style.touchAction = 'none'
   document.addEventListener('pointermove', onPointerMove)
@@ -258,129 +273,66 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
           @change="onTaskViewModeChange($event.value)">
           <template #option="slotProps">
             <i :class="slotProps.option.icon" :aria-hidden="true" />
+            <span class="sr-only">{{ slotProps.option.label }}</span>
           </template>
         </SelectButton>
       </div>
     </header>
 
+    <p v-if="reorderError" role="alert" class="completed-load-error">{{ t('pomodoro.taskError') }}</p>
+
     <div v-if="tasksStore.isLoading && tasksStore.tasks.length === 0" class="tasks-skeleton">
       <Skeleton v-for="i in 4" :key="i" height="3.5rem" class="skeleton-row" />
     </div>
 
+    <PomodoroTasks v-else-if="taskViewMode === 'pomodoro'" :drop-index="dropIndex" :dragging="dropSectionKey === 'today'"
+      @edit="onEditTask" @drag-start="(index, event) => onDragStart('today', index, event)" />
+
     <EmptyState v-else-if="!hasAnyTasks" icon="pi pi-list-check" :title="$t('tasks.empty')"
       :subtitle="$t('tasks.emptySubtitle')" />
 
-    <Accordion v-else-if="taskViewMode === 'standard'" v-model:value="activeAccordionValue" multiple>
+    <Accordion v-else-if="taskViewMode === 'standard' || taskViewMode === 'compact'" v-model:value="activeAccordionValue" multiple>
       <template v-for="(section, index) in taskSections" :key="section.key">
-        <AccordionPanel v-if="section.tasks.length || (section.isCompleted && tasksStore.completedTotal > 0)"
-          :value="String(index)" class="tasks-list">
-          <AccordionHeader>
-            <div class="tasks-list-header">
-              <span>{{ section.title }}</span>
-              <Badge>{{ section.isCompleted ? tasksStore.completedTotal : section.tasks.length }}</Badge>
-            </div>
-          </AccordionHeader>
-
-          <AccordionContent>
-            <template v-if="section.isCompleted">
-              <div class="completed-list">
-                <TransitionGroup name="task-list">
-                  <div v-for="task in completedLoadedList" :key="task.id" class="task-card-wrapper">
-                    <TaskCard class="task-card" :task="task" @completion-change="tasksStore.toggleTaskCompletion"
-                      @edit="onEditTask" />
-                  </div>
-                  <div v-if="tasksStore.isLoadingMoreCompleted" class="task-card-wrapper completed-loading">
-                    <Skeleton height="3rem" class="skeleton-row" />
-                  </div>
-                </TransitionGroup>
-                <p v-if="completedLoadError" role="alert" class="completed-load-error">
-                  {{ t('tasks.completedLoadError') }}
-                  <Button :label="t('tasks.retry')" text @click="loadMoreCompleted" />
-                </p>
-                <InfiniteLoadTrigger v-if="hasMoreCompleted"
-                  :disabled="tasksStore.isLoading || tasksStore.isLoadingMoreCompleted || completedLoadError || !activeAccordionValue.includes(String(index))"
-                  @load="loadMoreCompleted" />
-              </div>
-            </template>
-            <TransitionGroup v-else name="task-list">
-              <template v-if="section.draggable">
-                <div data-draggable-list>
-                  <div v-for="(task, taskIndex) in section.tasks" :key="task.id" data-task-row>
-                    <div class="drop-indicator"
-                      :class="{ active: dropSectionKey === section.key && dropIndex === taskIndex }" />
-                    <TaskCard class="task-card" :task="task" :draggable="true"
-                      @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask"
-                      @drag-start="(e) => onDragStart(section.key, taskIndex, e)" />
-                  </div>
-                  <div class="drop-indicator drop-indicator-last"
-                    :class="{ active: dropSectionKey === section.key && dropIndex === section.tasks.length }" />
+        <TaskListSection v-if="section.tasks.length || (section.isCompleted && tasksStore.completedTotal > 0)"
+          :value="String(index)" :title="section.title" :count="section.isCompleted ? tasksStore.completedTotal : section.tasks.length">
+          <template v-if="section.isCompleted">
+            <div class="completed-list">
+              <TransitionGroup name="task-list">
+                <div v-for="task in completedLoadedList" :key="task.id" class="task-card-wrapper">
+                  <TaskCard :task="task" :compact="taskViewMode === 'compact'" :hide-goal="taskViewMode === 'compact'"
+                    @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask" />
                 </div>
-              </template>
-              <template v-else>
-                <TaskCard v-for="task in section.tasks" :key="task.id" :task="task"
-                  @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask" />
-              </template>
-            </TransitionGroup>
-          </AccordionContent>
-        </AccordionPanel>
-      </template>
-    </Accordion>
-
-    <Accordion v-else-if="taskViewMode === 'compact'" v-model:value="activeAccordionValue" multiple>
-      <template v-for="(section, index) in taskSections" :key="section.key">
-        <AccordionPanel v-if="section.tasks.length || (section.isCompleted && tasksStore.completedTotal > 0)"
-          :value="String(index)" class="tasks-list">
-          <AccordionHeader>
-            <div class="tasks-list-header">
-              <span>{{ section.title }}</span>
-              <Badge>{{ section.isCompleted ? tasksStore.completedTotal : section.tasks.length }}</Badge>
-            </div>
-          </AccordionHeader>
-
-          <AccordionContent>
-            <template v-if="section.isCompleted">
-              <div class="completed-list">
-                <TransitionGroup name="task-list">
-                  <div v-for="task in completedLoadedList" :key="task.id" class="task-card-wrapper">
-                    <TaskCard class="task-card" :task="task" :compact="true" :hide-goal="true"
-                      @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask" />
-                  </div>
-                  <div v-if="tasksStore.isLoadingMoreCompleted" class="task-card-wrapper completed-loading">
-                    <Skeleton height="2.5rem" class="skeleton-row" />
-                  </div>
-                </TransitionGroup>
-                <p v-if="completedLoadError" role="alert" class="completed-load-error">
-                  {{ t('tasks.completedLoadError') }}
-                  <Button :label="t('tasks.retry')" text @click="loadMoreCompleted" />
-                </p>
-                <InfiniteLoadTrigger v-if="hasMoreCompleted"
-                  :disabled="tasksStore.isLoading || tasksStore.isLoadingMoreCompleted || completedLoadError || !activeAccordionValue.includes(String(index))"
-                  @load="loadMoreCompleted" />
-              </div>
-            </template>
-            <TransitionGroup v-else name="task-list">
-              <template v-if="section.draggable">
-                <div data-draggable-list>
-                  <div v-for="(task, taskIndex) in section.tasks" :key="task.id" data-task-row>
-                    <div class="drop-indicator"
-                      :class="{ active: dropSectionKey === section.key && dropIndex === taskIndex }" />
-                    <TaskCard class="task-card" :task="task" :draggable="true" :compact="true"
-                      :hide-deadline="section.key === 'today'" :hide-goal="true"
-                      @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask"
-                      @drag-start="(e) => onDragStart(section.key, taskIndex, e)" />
-                  </div>
-                  <div class="drop-indicator drop-indicator-last"
-                    :class="{ active: dropSectionKey === section.key && dropIndex === section.tasks.length }" />
+                <div v-if="tasksStore.isLoadingMoreCompleted" class="task-card-wrapper completed-loading">
+                  <Skeleton :height="taskViewMode === 'compact' ? '2.5rem' : '3rem'" class="skeleton-row" />
                 </div>
-              </template>
-              <template v-else>
-                <TaskCard v-for="task in section.tasks" :key="task.id" :task="task" :compact="true"
-                  :hide-deadline="section.key === 'today'" :hide-goal="true"
-                  @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask" />
-              </template>
-            </TransitionGroup>
-          </AccordionContent>
-        </AccordionPanel>
+              </TransitionGroup>
+              <p v-if="completedLoadError" role="alert" class="completed-load-error">
+                {{ t('tasks.completedLoadError') }}
+                <Button :label="t('tasks.retry')" text @click="loadMoreCompleted" />
+              </p>
+              <InfiniteLoadTrigger v-if="hasMoreCompleted"
+                :disabled="tasksStore.isLoading || tasksStore.isLoadingMoreCompleted || completedLoadError || !activeAccordionValue.includes(String(index))"
+                @load="loadMoreCompleted" />
+            </div>
+          </template>
+          <TransitionGroup v-else name="task-list">
+            <div v-if="section.draggable" data-draggable-list>
+              <div v-for="(task, taskIndex) in section.tasks" :key="task.id" data-task-row>
+                <div class="drop-indicator" :class="{ active: dropSectionKey === section.key && dropIndex === taskIndex }" />
+                <TaskCard :task="task" draggable :compact="taskViewMode === 'compact'"
+                  :hide-deadline="taskViewMode === 'compact' && section.key === 'today'" :hide-goal="taskViewMode === 'compact'"
+                  @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask"
+                  @drag-start="(event) => onDragStart(section.key, taskIndex, event)" />
+              </div>
+              <div class="drop-indicator drop-indicator-last" :class="{ active: dropSectionKey === section.key && dropIndex === section.tasks.length }" />
+            </div>
+            <template v-else>
+              <TaskCard v-for="task in section.tasks" :key="task.id" :task="task" :compact="taskViewMode === 'compact'"
+                :hide-deadline="taskViewMode === 'compact' && section.key === 'today'" :hide-goal="taskViewMode === 'compact'"
+                @completion-change="tasksStore.toggleTaskCompletion" @edit="onEditTask" />
+            </template>
+          </TransitionGroup>
+        </TaskListSection>
       </template>
     </Accordion>
 
@@ -416,6 +368,16 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
   width: 100%;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .tasks-skeleton {
   display: flex;
   flex-direction: column;
@@ -441,23 +403,6 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
 
 .desktop-create-btn {
   display: none;
-}
-
-.tasks-list {
-  font-size: var(--ds-font-size-lg);
-}
-
-.tasks-list-header {
-  display: flex;
-  gap: 12px;
-  justify-content: space-between;
-  margin-right: 10px;
-  width: 100%;
-}
-
-:deep(.p-accordioncontent-wrapper) {
-  max-width: 100%;
-  overflow-x: hidden;
 }
 
 .drop-indicator {
@@ -558,11 +503,6 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
 }
 
 @media (max-width: 899px) {
-  .tasks-list :deep(.p-accordioncontent-content) {
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-
   .completed-list .task-card-wrapper {
     padding-left: 0;
     padding-right: 0;
@@ -601,14 +541,6 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
     grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
     gap: 1rem;
     padding: 0;
-  }
-
-  .tasks-list {
-    border: 1px solid var(--p-content-border-color);
-    border-radius: var(--ds-radius-lg);
-    overflow: hidden;
-    margin-bottom: 0.75rem;
-    background: var(--p-card-background);
   }
 
   .calendar-view {

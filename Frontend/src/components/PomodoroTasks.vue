@@ -3,7 +3,6 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Accordion from 'primevue/accordion'
 import InputNumber from 'primevue/inputnumber'
-import ProgressBar from 'primevue/progressbar'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import TaskCard from '@/components/TaskCard.vue'
@@ -12,7 +11,7 @@ import type { TaskDTO } from '@/api/TasksAPI'
 import { useTasksStore } from '@/stores/tasks'
 import { usePomodoroStore } from '@/stores/pomodoro'
 import { buildPomodoroSchedule, formatPomodoroClock, remainingIntervals } from '@/utils/pomodoro'
-import { parseUtcIso, toDateOnlyString, toUtcDateOnlyIso } from '@/utils/dateOnly'
+import { parseUtcIso, toDateOnlyString } from '@/utils/dateOnly'
 
 defineProps<{ dropIndex: number; dragging: boolean }>()
 const emit = defineEmits<{
@@ -22,8 +21,7 @@ const emit = defineEmits<{
 const { t, locale } = useI18n()
 const tasks = useTasksStore()
 const pomodoro = usePomodoroStore()
-const openSections = ref(['today', 'inbox'])
-const reordering = ref(false)
+const openSections = ref(['today'])
 const listBusy = ref(false)
 const listError = ref(false)
 const settingsOpen = ref(false)
@@ -36,11 +34,6 @@ const work = computed(() => Number(pomodoro.state?.workMinutes ?? 25))
 const rest = computed(() => Number(pomodoro.state?.breakMinutes ?? 5))
 const today = computed(() => tasks.todayTasks)
 const nextTask = computed(() => today.value.find((task) => remainingIntervals(task) > 0))
-const focusTask = computed(() =>
-  timer.value?.status !== 'idle'
-    ? tasks.tasks.find((task) => task.id === timer.value?.taskId)
-    : nextTask.value,
-)
 const isBreak = computed(() => timer.value?.phase === 'break')
 const running = computed(() => timer.value?.status === 'running')
 const idle = computed(() => !timer.value || timer.value.status === 'idle')
@@ -56,14 +49,6 @@ const phaseLabel = computed(() =>
       : !idle.value
         ? t('pomodoro.paused')
         : t('pomodoro.ready'),
-)
-const progress = computed(() =>
-  !timer.value || idle.value
-    ? 0
-    : Math.min(
-        100,
-        Math.max(0, (1 - pomodoro.remaining / Number(timer.value.durationSeconds)) * 100),
-      ),
 )
 const mainLabel = computed(() =>
   running.value ? t('pomodoro.pause') : !idle.value ? t('pomodoro.resume') : t('pomodoro.start'),
@@ -135,17 +120,9 @@ async function applyEstimate() {
     editingId.value = null
 }
 
-async function start(task: TaskDTO) {
-  if (!remainingIntervals(task)) {
-    editEstimate(task)
-    return
-  }
-  await pomodoro.start(task.id)
-}
-
 async function mainAction() {
   if (!idle.value) await pomodoro.control(running.value ? 'pause' : 'resume')
-  else if (nextTask.value) await start(nextTask.value)
+  else if (nextTask.value) await pomodoro.start(nextTask.value.id)
 }
 
 async function taskAction(action: () => Promise<unknown>) {
@@ -159,26 +136,6 @@ async function taskAction(action: () => Promise<unknown>) {
   } finally {
     listBusy.value = false
   }
-}
-
-function move(task: TaskDTO, direction: number) {
-  const order = [...today.value],
-    index = order.findIndex((item) => item.id === task.id),
-    target = index + direction
-  if (target < 0 || target >= order.length) return
-  order.splice(index, 1)
-  order.splice(target, 0, task)
-  void taskAction(() => tasks.reorderTasksInList(order))
-}
-
-function addToday(task: TaskDTO) {
-  void taskAction(() =>
-    tasks.editTask(task.id, {
-      ...task,
-      dueDate: toUtcDateOnlyIso(new Date(pomodoro.now)),
-      sortOrder: null,
-    }),
-  )
 }
 
 function complete(taskId: string, completed: boolean) {
@@ -250,25 +207,7 @@ function complete(taskId: string, completed: boolean) {
         <div class="timer-display" role="timer" :aria-label="t('pomodoro.remainingTime')">
           {{ formatPomodoroClock(pomodoro.state ? pomodoro.remaining : work * 60) }}
         </div>
-        <p class="timer-cycle">
-          <template v-if="!isBreak && focusTask">{{
-            t('pomodoro.cycle', {
-              current: Number(focusTask.pomodoroCompleted) + 1,
-              total: focusTask.pomodoroEstimate,
-            })
-          }}</template>
-          <template v-else>{{
-            t(isBreak ? 'pomodoro.autoBreak' : 'pomodoro.chooseTask')
-          }}</template>
-        </p>
-        <ProgressBar
-          :value="progress"
-          :show-value="false"
-          class="timer-progress"
-          :aria-label="t('pomodoro.progress')"
-        />
         <div class="timer-task">
-          <span>{{ t(isBreak ? 'pomodoro.afterFocus' : 'pomodoro.inFocus') }}</span>
           <strong>{{
             !idle ? timer?.taskTitle : (nextTask?.title ?? t('pomodoro.chooseTask'))
           }}</strong>
@@ -309,16 +248,6 @@ function complete(taskId: string, completed: boolean) {
 
     <Accordion v-model:value="openSections" multiple>
       <TaskListSection value="today" :title="t('tasks.list.today')" :count="today.length">
-        <div class="plan-actions">
-          <BaseButton
-            :label="t(reordering ? 'pomodoro.done' : 'pomodoro.order')"
-            :icon="reordering ? 'pi pi-check' : 'pi pi-sort-alt'"
-            ds-variant="text"
-            ds-size="small"
-            :aria-pressed="reordering"
-            @click="reordering = !reordering"
-          />
-        </div>
         <div class="plan-summary">
           <span>{{ t('pomodoro.remainingIntervals', { count: plan.count }) }}</span>
           <span v-if="plan.end">{{ t('pomodoro.finishAt', { time: formatTime(plan.end) }) }}</span>
@@ -331,20 +260,11 @@ function complete(taskId: string, completed: boolean) {
               compact
               hide-deadline
               hide-goal
-              :draggable="reordering && !listBusy"
+              :draggable="!listBusy"
               @edit="emit('edit', $event)"
               @completion-change="complete"
               @drag-start="emit('drag-start', index, $event)"
             >
-              <template #actions>
-                <BaseButton
-                  icon="pi pi-play"
-                  ds-variant="text"
-                  :aria-label="t('pomodoro.startTask', { title: task.title })"
-                  :disabled="controlsDisabled || !idle || listBusy"
-                  @click.stop="start(task)"
-                />
-              </template>
               <template #footer>
                 <div class="task-plan-row">
                   <BaseButton
@@ -396,23 +316,6 @@ function complete(taskId: string, completed: boolean) {
                     @click="applyEstimate"
                   />
                 </div>
-                <div v-if="reordering" class="reorder-controls">
-                  <span>{{ t('pomodoro.move') }}</span>
-                  <BaseButton
-                    icon="pi pi-arrow-up"
-                    ds-variant="text"
-                    :aria-label="t('pomodoro.moveUp', { title: task.title })"
-                    :disabled="listBusy || index === 0"
-                    @click="move(task, -1)"
-                  />
-                  <BaseButton
-                    icon="pi pi-arrow-down"
-                    ds-variant="text"
-                    :aria-label="t('pomodoro.moveDown', { title: task.title })"
-                    :disabled="listBusy || index === today.length - 1"
-                    @click="move(task, 1)"
-                  />
-                </div>
               </template>
             </TaskCard>
           </div>
@@ -424,33 +327,6 @@ function complete(taskId: string, completed: boolean) {
             t(!idle && !running ? 'pomodoro.pausedPlanNote' : 'pomodoro.planNote')
           }}
         </p>
-      </TaskListSection>
-
-      <TaskListSection
-        value="inbox"
-        :title="t('tasks.list.inbox')"
-        :count="tasks.inboxTasks.length"
-      >
-        <div v-for="task in tasks.inboxTasks" :key="task.id">
-          <TaskCard
-            :task="task"
-            compact
-            hide-goal
-            @edit="emit('edit', $event)"
-            @completion-change="complete"
-          >
-            <template #footer
-              ><BaseButton
-                :label="t('pomodoro.addToday')"
-                icon="pi pi-plus"
-                ds-variant="text"
-                ds-size="small"
-                :disabled="listBusy"
-                @click="addToday(task)"
-            /></template>
-          </TaskCard>
-        </div>
-        <p v-if="!tasks.inboxTasks.length" class="section-empty">{{ t('pomodoro.emptyInbox') }}</p>
       </TaskListSection>
 
       <TaskListSection value="history" :title="t('pomodoro.history')" :count="history.length">
@@ -491,15 +367,10 @@ function complete(taskId: string, completed: boolean) {
 .pomodoro-timer.is-break {
   background: color-mix(in srgb, var(--p-green-500) 10%, var(--p-card-background));
 }
-.plan-actions {
-  display: flex;
-  justify-content: flex-end;
-}
 .timer-heading,
 .timer-controls,
 .settings-footer,
-.task-plan-row,
-.reorder-controls {
+.task-plan-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -520,36 +391,20 @@ function complete(taskId: string, completed: boolean) {
 }
 .timer-display {
   text-align: center;
-  font-size: 4rem;
+  font-size: 3.5rem;
   letter-spacing: -0.15rem;
   line-height: 1.2;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   margin-top: var(--ds-space-2);
 }
-.timer-cycle {
-  margin: var(--ds-space-2) 0 var(--ds-space-5);
-  font-size: var(--ds-font-size-xs);
-  color: var(--p-text-muted-color);
-  text-align: center;
-}
-.timer-progress {
-  height: 0.25rem;
-}
-.is-break .timer-progress :deep(.p-progressbar-value) {
-  background: var(--p-green-500);
-}
 .timer-task {
   display: flex;
   flex-direction: column;
   gap: var(--ds-space-1);
   text-align: center;
-  padding: var(--ds-space-4) 0;
+  padding: var(--ds-space-2) 0 var(--ds-space-3);
   overflow-wrap: anywhere;
-}
-.timer-task span {
-  color: var(--p-text-muted-color);
-  font-size: var(--ds-font-size-xs);
 }
 .timer-task strong {
   font-size: var(--ds-font-size-md);
@@ -568,7 +423,7 @@ function complete(taskId: string, completed: boolean) {
   gap: var(--ds-space-2);
   font-size: var(--ds-font-size-2xs);
   color: var(--p-text-muted-color);
-  margin-top: var(--ds-space-3);
+  margin-top: var(--ds-space-2);
 }
 .timer-settings {
   border-bottom: 1px solid var(--p-content-border-color);
@@ -628,14 +483,6 @@ function complete(taskId: string, completed: boolean) {
 .estimate-editor :deep(input) {
   width: 100%;
   min-width: 0;
-}
-.reorder-controls {
-  margin-top: var(--ds-space-2);
-}
-.reorder-controls span {
-  margin-right: auto;
-  font-size: var(--ds-font-size-xs);
-  color: var(--p-text-muted-color);
 }
 .plan-note {
   display: flex;

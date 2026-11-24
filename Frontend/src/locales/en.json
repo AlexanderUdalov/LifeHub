@@ -33,7 +33,7 @@
     "startTask": "Start interval: {title}", "estimate": "{completed} / {total} intervals", "setEstimate": "Set intervals",
     "planComplete": "Plan complete", "noEstimate": "Not estimated", "intervalCount": "Number of intervals",
     "move": "Move", "moveUp": "Move task up: {title}", "moveDown": "Move task down: {title}",
-    "noTodayTasks": "No tasks for today. Add one from the inbox or create a task.",
+    "noTodayTasks": "No tasks for today. Create a task or change its date in another list view.",
     "planNote": "Breaks are included. The current focus goes first; unestimated tasks are not scheduled.",
     "pausedPlanNote": "The plan shifts while paused. The current focus goes first.",
     "addToday": "Add to today", "emptyInbox": "Inbox cleared", "history": "Completed intervals",

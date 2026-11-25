@@ -19,6 +19,15 @@
     "saveError": "Could not save feedback. Your note is still in the form — please try again."
   },
   "pomodoro": {
+    "enableNotifications": "Enable notifications",
+    "notifications_granted": "Notifications enabled · keep the LifeHub tab open",
+    "notifications_denied": "Notifications are blocked. Allow them in your browser's site settings.",
+    "notifications_unsupported": "Browser notifications are unavailable. Open LifeHub over HTTPS in a supported browser.",
+    "notificationError": "Could not enable or show a notification. Check your browser's notification settings.",
+    "focusFinished": "LifeHub · Focus interval complete",
+    "focusFinishedBody": "Time to rest! Your break has started automatically.",
+    "breakFinished": "LifeHub · Break complete",
+    "breakFinishedBody": "Time to return to your tasks. Start the next interval when you are ready.",
     "ready": "Ready to focus", "focusing": "Focus time", "paused": "Paused", "break": "Time for a break",
     "settings": "Interval settings", "workMinutes": "Focus, min", "breakMinutes": "Break, min",
     "autoBreak": "Breaks start automatically", "nextIntervalSettings": "New durations apply to the next interval",

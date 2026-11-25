@@ -232,6 +232,21 @@ function complete(taskId: string, completed: boolean) {
           <span>{{ t('pomodoro.rhythm', { work, rest }) }}</span
           ><span v-if="!idle && !running">{{ t('pomodoro.paused') }}</span>
         </div>
+        <div class="timer-notifications" aria-live="polite">
+          <BaseButton
+            v-if="pomodoro.notificationPermission === 'default'"
+            :label="t('pomodoro.enableNotifications')"
+            icon="pi pi-bell"
+            ds-variant="text"
+            ds-size="small"
+            :disabled="pomodoro.notificationBusy"
+            @click="pomodoro.enableNotifications"
+          />
+          <span v-else>{{ t(`pomodoro.notifications_${pomodoro.notificationPermission}`) }}</span>
+          <span v-if="pomodoro.notificationError" role="alert">{{
+            t('pomodoro.notificationError')
+          }}</span>
+        </div>
       </template>
     </BaseCard>
 
@@ -429,6 +444,16 @@ function complete(taskId: string, completed: boolean) {
   border-bottom: 1px solid var(--p-content-border-color);
   padding-bottom: var(--ds-space-4);
   margin-bottom: var(--ds-space-4);
+}
+.timer-notifications {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-space-1);
+  margin-top: var(--ds-space-2);
+  color: var(--p-text-muted-color);
+  font-size: var(--ds-font-size-2xs);
+  text-align: center;
 }
 .timer-fields {
   display: grid;

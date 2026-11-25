@@ -1,8 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { createI18n } from 'vue-i18n'
-import ru from '@/locales/ru.json'
-import en from '@/locales/en.json'
+import { i18n, initialLocale } from '@/i18n'
 import App from './App.vue'
 import router from './router'
 import { GesturePlugin } from '@vueuse/gesture'
@@ -22,16 +20,6 @@ const storedTheme = getStoredTheme()
 applyTheme(storedTheme ?? 'auto')
 
 const primeLocales = { ru: ruPrime.ru, en: enPrime.en }
-const initialLocale = (() => {
-    const saved = localStorage.getItem('locale')
-    return saved === 'en' || saved === 'ru' ? saved : 'ru'
-})()
-const i18n = createI18n({
-    legacy: false,
-    locale: initialLocale,
-    fallbackLocale: 'en',
-    messages: { ru, en }
-})
 const pinia = createPinia()
 const app = createApp(App)
 

@@ -45,7 +45,7 @@ describe('navigation preferences', () => {
 
   it('reorders More and restores the initial panel on reset', () => {
     const store = useNavigationStore()
-    store.reorder('more', store.config.more.length - 1, 0)
+    store.reorder('more', store.config.more.indexOf('profile'), 0)
     expect(store.config.more[0]).toBe('profile')
     store.reset()
     expect(store.config).toEqual(defaultNavigation())
@@ -63,5 +63,22 @@ describe('navigation preferences', () => {
     expect(config.panel).toEqual(['tasks', 'journal'])
     expect(config.more[0]).toBe('profile')
     expect(config.more).toContain('dayReview')
+    expect(config.more).toContain('create')
+  })
+
+  it('adds, reorders, persists and removes the create button like a tab', () => {
+    const store = useNavigationStore()
+    store.transfer('create', 'more')
+    store.reorder('panel', store.config.panel.indexOf('create'), 1)
+    expect(store.config.panel).toEqual(['tasks', 'create', 'habits', 'dayReview'])
+    expect(store.panelTabs[1]?.icon).toBe('pi pi-plus')
+    expect(store.config.more).not.toContain('create')
+
+    setActivePinia(createPinia())
+    const reopened = useNavigationStore()
+    expect(reopened.config.panel).toEqual(['tasks', 'create', 'habits', 'dayReview'])
+    reopened.transfer('create', 'panel')
+    expect(reopened.config.panel).toEqual(['tasks', 'habits', 'dayReview'])
+    expect(reopened.config.more).toContain('create')
   })
 })

@@ -59,7 +59,7 @@ const tabViewNames: string[] = [
   'DayReviewView',
 ]
 
-const tabPaths = computed(() => [...navigation.panelTabs.map(tab => tab.route), '/more', ...navigation.moreTabs.map(tab => tab.route), '/navigation'])
+const tabPaths = computed(() => [...navigation.panelTabs.map(tab => tab.route), '/more', ...navigation.moreTabs.map(tab => tab.route), '/navigation'].filter(path => path !== null))
 const slideDirection = ref<'left' | 'right'>('left')
 
 const scrollByPath: Record<string, number> = {}
@@ -91,7 +91,7 @@ const mobileTabs = computed(() => [
     ...navigation.panelTabs.map(tab => ({ ...tab, label: t(tab.titleKey) })),
     { id: 'more', label: t('navigation.more'), icon: 'pi pi-ellipsis-h', route: '/more' },
 ])
-const desktopTabs = computed(() => navigationTabs.map(tab => ({ ...tab, label: t(tab.titleKey) })))
+const desktopTabs = computed(() => navigationTabs.filter(tab => tab.route !== null).map(tab => ({ ...tab, label: t(tab.titleKey) })))
 
 const DESKTOP_BREAKPOINT = 900
 const isDesktop = ref(false)
@@ -237,16 +237,24 @@ const createPrimary = () => {
         <JournalEntryEditDialog v-if="editContext && editContext.type === 'journal'" :entry="editContext.item"
             @close="editContext = null" />
 
-        <Button v-if="!isDesktop && canCreatePrimary" class="mobile-create" icon="pi pi-plus"
+        <Button v-if="!isDesktop && canCreatePrimary && !navigation.config.panel.includes('create')" class="mobile-create" icon="pi pi-plus"
             :aria-label="primaryActionLabel" @click="createPrimary" />
         <nav v-if="!isDesktop" class="mobile-tabs" :aria-label="t('navigation.main')"
             :style="{ gridTemplateColumns: `repeat(${mobileTabs.length}, minmax(0, 1fr))` }">
-            <RouterLink v-for="tab in mobileTabs" :key="tab.route" :to="tab.route" class="tab"
-                :class="{ 'tab--active': isMobileTabActive(tab.route) }" :aria-label="tab.label"
-                :aria-current="isMobileTabActive(tab.route) ? 'page' : undefined">
-                <i :class="tab.icon" aria-hidden="true" />
-                <span class="tab-label">{{ tab.label }}</span>
-            </RouterLink>
+            <template v-for="tab in mobileTabs" :key="tab.id">
+                <div v-if="tab.id === 'create'" class="tab-create-slot">
+                    <Button class="tab-create" icon="pi pi-plus" :disabled="!canCreatePrimary"
+                        :aria-label="canCreatePrimary ? primaryActionLabel : t('navigation.createUnavailable')"
+                        :title="canCreatePrimary ? primaryActionLabel : t('navigation.createUnavailable')"
+                        @click="createPrimary" />
+                </div>
+                <RouterLink v-else-if="tab.route !== null" :to="tab.route" class="tab"
+                    :class="{ 'tab--active': isMobileTabActive(tab.route) }" :aria-label="tab.label"
+                    :aria-current="isMobileTabActive(tab.route) ? 'page' : undefined">
+                    <i :class="tab.icon" aria-hidden="true" />
+                    <span class="tab-label">{{ tab.label }}</span>
+                </RouterLink>
+            </template>
         </nav>
     </div>
 </template>
@@ -359,6 +367,20 @@ const createPrimary = () => {
 .tab--active {
     color: var(--p-primary-color);
     border-bottom-color: var(--p-primary-color);
+}
+
+.tab-create-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 4rem;
+}
+
+.tab-create.p-button {
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border-radius: 50%;
 }
 
 .mobile-create.p-button {

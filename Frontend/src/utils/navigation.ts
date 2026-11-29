@@ -7,6 +7,7 @@ export const navigationTabs = [
   { id: 'addictions', titleKey: 'addictions.addictions', icon: 'pi pi-ban', route: '/addictions' },
   { id: 'lifeareas', titleKey: 'lifeareas.title', icon: 'pi pi-compass', route: '/lifeareas' },
   { id: 'profile', titleKey: 'profile', icon: 'pi pi-user', route: '/profile' },
+  { id: 'create', titleKey: 'navigation.create', icon: 'pi pi-plus', route: null },
 ] as const
 
 export type NavigationTabId = typeof navigationTabs[number]['id']
@@ -15,7 +16,7 @@ export type NavigationConfig = Record<NavigationGroup, NavigationTabId[]>
 export const MAX_PANEL_TABS = 4
 
 export function defaultNavigation(): NavigationConfig {
-  return { panel: ['tasks', 'habits', 'dayReview'], more: ['goals', 'journal', 'addictions', 'lifeareas', 'profile'] }
+  return { panel: ['tasks', 'habits', 'dayReview'], more: ['goals', 'journal', 'addictions', 'lifeareas', 'profile', 'create'] }
 }
 
 // Every available section must remain reachable, even after a corrupt or older preference.

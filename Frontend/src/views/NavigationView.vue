@@ -45,6 +45,7 @@ function reset() { cancel(); navigation.reset() }
       <h1 class="ds-page-header">{{ t('navigation.settings') }}</h1>
     </header>
     <p class="navigation-hint">{{ t('navigation.dragHint') }}</p>
+    <p class="navigation-hint">{{ t('navigation.createHint') }}</p>
     <section v-for="group in groups" :key="group.id" class="navigation-section">
       <div class="navigation-section-heading">
         <h2>{{ group.title }}</h2>

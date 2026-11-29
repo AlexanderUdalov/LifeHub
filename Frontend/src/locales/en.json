@@ -1,13 +1,15 @@
 {
   "navigation": {
     "main": "Main navigation",
+    "create": "Create (+)",
+    "createHint": "The + button creates an entry in the current section. Add it to the bar to replace the floating button. It is disabled in sections without creation and does not appear in the More list.",
     "createUnavailable": "Creation is unavailable in this section",
     "more": "More",
     "settings": "Bottom navigation",
     "inPanel": "In the bottom bar",
     "inMore": "In More",
     "dragHint": "Drag the handle on the right to reorder. Use + and − to move sections between the bar and More.",
-    "limitHint": "Up to four sections plus More. Keep at least one section in the bar.",
+    "limitHint": "Up to four tabs plus More. Keep at least one tab in the bar.",
     "alwaysLast": "Always last",
     "moveToMore": "Move to More: {section}",
     "moveToPanel": "Add to bar: {section}",

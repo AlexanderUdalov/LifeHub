@@ -1,16 +1,18 @@
 <script setup lang="ts">
 defineOptions({ name: 'MoreView' })
 import { useI18n } from 'vue-i18n'
+import { computed } from 'vue'
 import { useNavigationStore } from '@/stores/navigation'
 const { t } = useI18n()
 const navigation = useNavigationStore()
+const links = computed(() => navigation.moreTabs.filter(tab => tab.route !== null))
 </script>
 
 <template>
   <div class="more-view">
     <h1 class="ds-page-header">{{ t('navigation.more') }}</h1>
     <nav class="more-links" :aria-label="t('navigation.more')">
-      <RouterLink v-for="tab in navigation.moreTabs" :key="tab.id" :to="tab.route" class="more-link">
+      <RouterLink v-for="tab in links" :key="tab.id" :to="tab.route" class="more-link">
         <i :class="tab.icon" aria-hidden="true" />
         <span>{{ t(tab.titleKey) }}</span>
         <i class="pi pi-chevron-right more-chevron" aria-hidden="true" />

@@ -209,6 +209,8 @@ onMounted(async () => {
         <h1 class="ds-page-header">{{ $t('profile-view.profile') }}</h1>
         <Button :label="t('lifeareas.title')" icon="pi pi-compass" severity="secondary"
             class="profile-lifeareas-link" @click="router.push('/lifeareas')" />
+        <Button :label="t('navigation.settings')" icon="pi pi-sliders-h" severity="secondary"
+            class="profile-lifeareas-link" @click="router.push('/navigation')" />
         <Card>
             <template #content>
                 <IftaLabel>

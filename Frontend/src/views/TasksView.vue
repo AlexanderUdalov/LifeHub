@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'TasksView' })
-import { onMounted, onBeforeUnmount, onDeactivated, computed, ref, watch } from 'vue'
+import { onMounted, computed, ref, watch } from 'vue'
+import { usePointerReorder } from '@/composables/usePointerReorder'
 
 import Accordion from 'primevue/accordion'
 import Badge from 'primevue/badge'
@@ -159,12 +160,8 @@ function calendarCellKey(date: { year: number; month: number; day: number }): st
 }
 
 const dropSectionKey = ref<string | null>(null)
-const dropIndex = ref(0)
 const reorderError = ref(false)
-let cancelDrag: (() => void) | null = null
-const cleanupDrag = () => cancelDrag?.()
-onBeforeUnmount(cleanupDrag)
-onDeactivated(cleanupDrag)
+const { start: startReorder, cancel: cleanupDrag, dropIndex } = usePointerReorder()
 watch(taskViewMode, cleanupDrag)
 
 function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent) {
@@ -178,86 +175,32 @@ function onDragStart(sectionKey: string, taskIndex: number, _event: PointerEvent
   const section = taskSections.value.find(s => s.key === sectionKey)
   if (!section) return
 
-  const rows = Array.from(container.querySelectorAll('[data-task-row]')) as HTMLElement[]
-  if (!rows.length) return
-
-  dropSectionKey.value = sectionKey
-  dropIndex.value = taskIndex
-
-  function getTargetIndex(clientY: number): number {
-    for (let i = 0; i < rows.length; i++) {
-      const rect = rows[i]!.getBoundingClientRect()
-      const mid = rect.top + rect.height / 2
-      if (clientY < mid) return i
-    }
-    return rows.length
-  }
-
-  function onPointerMove(e: PointerEvent) {
-    if (dropSectionKey.value !== sectionKey) return
-    dropIndex.value = getTargetIndex(e.clientY)
-  }
-
-  function cleanup() {
-    document.removeEventListener('pointermove', onPointerMove)
-    document.removeEventListener('pointerup', onPointerUp)
-    document.removeEventListener('pointercancel', cleanup)
-    document.body.style.cursor = ''
-    document.body.style.touchAction = ''
-    dropSectionKey.value = null
-    cancelDrag = null
-  }
-
-  async function onPointerUp(e: PointerEvent) {
-    cleanup()
-    try {
-
-    const toIndex = getTargetIndex(e.clientY)
-    if (toIndex === fromIndex) {
-      dropSectionKey.value = null
-      return
-    }
-
-    const newOrder = [...section!.tasks]
-    const [removed] = newOrder.splice(fromIndex, 1)
-    if (!removed) {
-      dropSectionKey.value = null
-      return
-    }
-    const insertIndex = fromIndex < toIndex ? toIndex - 1 : toIndex
-    newOrder.splice(insertIndex, 0, removed)
-
-    if (sectionKey === 'thisweek') {
-      const reference = insertIndex > 0 ? newOrder[insertIndex - 1] : newOrder[insertIndex + 1]
-      const refDate = reference?.dueDate ?? null
-      if (refDate != null && refDate !== removed.dueDate) {
-        await tasksStore.editTask(removed.id, {
-          title: removed.title,
-          description: removed.description,
-          dueDate: refDate,
-          completionDate: removed.completionDate,
-          recurrenceRule: removed.recurrenceRule,
-          goalId: removed.goalId,
-          lifeAreaId: removed.lifeAreaId,
-          sortOrder: removed.sortOrder
-        })
-      }
-    }
-
-    await tasksStore.reorderTasksInList(newOrder)
-    dropSectionKey.value = null
-    } catch {
-      reorderError.value = true
-    }
-  }
-
-  const fromIndex = taskIndex
-  cancelDrag = cleanup
-  document.body.style.cursor = 'grabbing'
-  document.body.style.touchAction = 'none'
-  document.addEventListener('pointermove', onPointerMove)
-  document.addEventListener('pointerup', onPointerUp)
-  document.addEventListener('pointercancel', cleanup)
+  const started = startReorder(_event, {
+    container, rowSelector: '[data-task-row]', fromIndex: taskIndex,
+    onFinish: () => { dropSectionKey.value = null },
+    onDrop: async (fromIndex, toIndex) => {
+      try {
+        const newOrder = [...section.tasks]
+        const [removed] = newOrder.splice(fromIndex, 1)
+        if (!removed) return
+        const insertIndex = fromIndex < toIndex ? toIndex - 1 : toIndex
+        newOrder.splice(insertIndex, 0, removed)
+        if (sectionKey === 'thisweek') {
+          const reference = insertIndex > 0 ? newOrder[insertIndex - 1] : newOrder[insertIndex + 1]
+          const refDate = reference?.dueDate ?? null
+          if (refDate != null && refDate !== removed.dueDate) {
+            await tasksStore.editTask(removed.id, {
+              title: removed.title, description: removed.description, dueDate: refDate,
+              completionDate: removed.completionDate, recurrenceRule: removed.recurrenceRule,
+              goalId: removed.goalId, lifeAreaId: removed.lifeAreaId, sortOrder: removed.sortOrder,
+            })
+          }
+        }
+        await tasksStore.reorderTasksInList(newOrder)
+      } catch { reorderError.value = true }
+    },
+  })
+  if (started) dropSectionKey.value = sectionKey
 }
 </script>
 

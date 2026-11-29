@@ -91,6 +91,35 @@ public class DayFeedbackTests : IDisposable
     }
 
     [Fact]
+    public async Task Month_ReturnsOnlyCurrentUsersDaysWithinMonthInOrder()
+    {
+        var otherUser = Guid.NewGuid();
+        AddUser(otherUser);
+        var controller = Controller(userId);
+        await controller.Save(new(2028, 2, 29), new() { Score = 0, Note = "Leap day" });
+        await controller.Save(new(2028, 2, 1), new() { Score = 10 });
+        await controller.Save(new(2028, 1, 31), new() { Score = 5 });
+        await controller.Save(new(2028, 3, 1), new() { Score = 5 });
+        await Controller(otherUser).Save(new(2028, 2, 2), new() { Score = 7, Note = "Private" });
+        var result = (await controller.GetMonth(2028, 2)).Value!;
+        Assert.Equal([new DateOnly(2028, 2, 1), new DateOnly(2028, 2, 29)], result.Select(f => f.Date));
+        Assert.Equal("Leap day", result[1].Note);
+        Assert.Equal(0, result[1].Score);
+        Assert.Empty((await controller.GetMonth(2028, 4)).Value!);
+        Assert.Empty((await controller.GetMonth(9999, 12)).Value!);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(10000, 1)]
+    [InlineData(2026, 0)]
+    [InlineData(2026, 13)]
+    public async Task Month_RejectsInvalidCalendarRange(int year, int month)
+    {
+        Assert.IsType<BadRequestResult>((await Controller(userId).GetMonth(year, month)).Result);
+    }
+
+    [Fact]
     public async Task Migrations_CreateUsableFeedbackTable()
     {
         using var migrationConnection = new SqliteConnection("Data Source=:memory:");

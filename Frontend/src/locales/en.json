@@ -1,5 +1,30 @@
 {
-  "navigation": {"main": "Main navigation", "createUnavailable": "Creation is unavailable in this section"},
+  "navigation": {
+    "main": "Main navigation",
+    "createUnavailable": "Creation is unavailable in this section",
+    "more": "More",
+    "settings": "Bottom navigation",
+    "inPanel": "In the bottom bar",
+    "inMore": "In More",
+    "dragHint": "Drag the handle on the right to reorder. Use + and − to move sections between the bar and More.",
+    "limitHint": "Up to four sections plus More. Keep at least one section in the bar.",
+    "alwaysLast": "Always last",
+    "moveToMore": "Move to More: {section}",
+    "moveToPanel": "Add to bar: {section}",
+    "reorder": "Reorder: {section}. Use the up and down arrow keys on a keyboard.",
+    "savedLocally": "Saved automatically on this device",
+    "reset": "Reset to default",
+    "startTasks": "The app opens Tasks on launch, regardless of tab order."
+  },
+  "dayReview": {
+    "title": "Day review", "subtitle": "Your assessment of the day", "today": "Today",
+    "calendar": "Day rating calendar", "previousMonth": "Previous month", "nextMonth": "Next month",
+    "ratingLabel": "Rated {score} out of 10", "noScore": "No rating", "hasNote": "Has a note",
+    "scale": "Rating 0–10 · — no rating", "loading": "Loading ratings…",
+    "loadError": "Could not load this month's ratings. Please try again.",
+    "rate": "Rate the day", "addNote": "Add a note", "noNote": "No note for this day",
+    "future": "This day is still ahead", "edit": "Edit rating and note"
+  },
   "dayFeedback": {
     "title": "How was your day?",
     "subtitle": "How satisfied are you with today?",

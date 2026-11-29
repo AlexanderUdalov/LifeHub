@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import Message from 'primevue/message'
@@ -7,10 +7,14 @@ import Textarea from 'primevue/textarea'
 import BaseCard from '@/components/base/BaseCard.vue'
 import { getDayFeedback, saveDayFeedback, type DayFeedbackDTO } from '@/api/DayFeedbackAPI'
 import { toDateOnlyString } from '@/utils/dateOnly'
+import { dayScoreEmoji } from '@/utils/dayReview'
+
+const props = withDefaults(defineProps<{ showDiscuss?: boolean; focusNote?: boolean }>(), { showDiscuss: true, focusNote: false })
 
 const { t } = useI18n()
 const emit = defineEmits<{
   (e: 'discuss', feedback: { score: number; note: string }): void
+  (e: 'saved', feedback: DayFeedbackDTO): void
 }>()
 const dateKey = ref(toDateOnlyString(new Date()))
 let dateTimer: ReturnType<typeof setInterval> | undefined
@@ -36,7 +40,7 @@ const loadFailed = ref(false)
 const error = ref('')
 let loadVersion = 0
 
-const emoji = computed(() => ['😭', '😞', '😔', '🙁', '😕', '😐', '🙂', '😊', '😄', '🤩', '🥳'][score.value])
+const emoji = computed(() => dayScoreEmoji(score.value))
 const unchanged = computed(() => saved.value?.score === score.value && (saved.value?.note ?? '') === note.value.trim())
 const disabled = computed(() => loading.value || saving.value || loadFailed.value || !dateKey.value)
 
@@ -61,7 +65,13 @@ async function loadFeedback() {
     loadFailed.value = true
     error.value = t('dayFeedback.loadError')
   } finally {
-    if (version === loadVersion) loading.value = false
+    if (version === loadVersion) {
+      loading.value = false
+      if (props.focusNote) {
+        await nextTick()
+        document.getElementById('day-feedback-note')?.focus({ preventScroll: true })
+      }
+    }
   }
 }
 
@@ -79,6 +89,7 @@ async function save() {
     if (dateKey.value !== previousDate) return false
     saved.value = result
     note.value = saved.value.note ?? ''
+    emit('saved', result)
     return true
   } catch {
     if (dateKey.value === previousDate) error.value = t('dayFeedback.saveError')
@@ -119,7 +130,7 @@ async function discuss() {
         <Textarea id="day-feedback-note" v-model="note" :disabled="disabled" :maxlength="1000" :rows="2"
           :placeholder="t('dayFeedback.notePlaceholder')" auto-resize fluid />
         <small class="day-feedback__hint day-feedback__counter">{{ note.length }} / 1000</small>
-        <Button type="button" :label="t('dayFeedback.discuss')" icon="pi pi-sparkles" severity="secondary"
+        <Button v-if="showDiscuss" type="button" :label="t('dayFeedback.discuss')" icon="pi pi-sparkles" severity="secondary"
           outlined :disabled="disabled" :loading="saving" @click="discuss" />
 
         <Message v-if="error" severity="error" :closable="false">

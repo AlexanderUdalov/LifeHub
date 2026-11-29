@@ -18,6 +18,8 @@ import { type TaskDTO } from '@/api/TasksAPI'
 import { useLifeAreasStore } from '@/stores/lifeAreas'
 import { useGoalsStore } from '@/stores/goals'
 import { usePomodoroStore } from '@/stores/pomodoro'
+import { useNavigationStore } from '@/stores/navigation'
+import { navigationTabs } from '@/utils/navigation'
 
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
@@ -35,6 +37,7 @@ const editContext = ref<EditContext>(null)
 const lifeAreasStore = useLifeAreasStore()
 const goalsStore = useGoalsStore()
 usePomodoroStore()
+const navigation = useNavigationStore()
 
 const router = useRouter()
 const route = useRoute()
@@ -51,9 +54,12 @@ const tabViewNames: string[] = [
   'JournalView',
   'AddictionsView',
   'ProfileView',
+  'MoreView',
+  'NavigationView',
+  'DayReviewView',
 ]
 
-const TAB_PATHS = ['/tasks', '/habits', '/goals', '/lifeareas', '/journal', '/addictions', '/profile']
+const tabPaths = computed(() => [...navigation.panelTabs.map(tab => tab.route), '/more', ...navigation.moreTabs.map(tab => tab.route), '/navigation'])
 const slideDirection = ref<'left' | 'right'>('left')
 
 const scrollByPath: Record<string, number> = {}
@@ -61,8 +67,8 @@ watch(
   () => route.path,
   (newPath, oldPath) => {
     if (oldPath) scrollByPath[oldPath] = contentRef.value?.scrollTop ?? 0
-    const oldIdx = TAB_PATHS.indexOf(oldPath ?? '')
-    const newIdx = TAB_PATHS.indexOf(newPath)
+    const oldIdx = tabPaths.value.indexOf(oldPath ?? '')
+    const newIdx = tabPaths.value.indexOf(newPath)
     slideDirection.value = newIdx > oldIdx ? 'left' : 'right'
     nextTick(() => {
       if (contentRef.value) contentRef.value.scrollTop = scrollByPath[newPath] ?? 0
@@ -81,21 +87,11 @@ function onContentScroll() {
     contentScrollTop.value = contentRef.value?.scrollTop ?? 0
 }
 
-const leftTabs = computed(() => [
-    { label: t('tasks.tasks'), icon: 'pi pi-check-square', route: '/tasks' },
-    { label: t('habits.habits'), icon: 'pi pi-calendar', route: '/habits' },
-    { label: t('goals.title'), icon: 'pi pi-bullseye', route: '/goals' },
+const mobileTabs = computed(() => [
+    ...navigation.panelTabs.map(tab => ({ ...tab, label: t(tab.titleKey) })),
+    { id: 'more', label: t('navigation.more'), icon: 'pi pi-ellipsis-h', route: '/more' },
 ])
-const rightTabs = computed(() => [
-    { label: t('journal.title'), icon: 'pi pi-book', route: '/journal' },
-    { label: t('addictions.addictions'), icon: 'pi pi-ban', route: '/addictions' },
-    { label: t('profile'), icon: 'pi pi-user', route: '/profile' },
-])
-
-const desktopTabs = computed(() => [
-    ...leftTabs.value,
-    ...rightTabs.value
-])
+const desktopTabs = computed(() => navigationTabs.map(tab => ({ ...tab, label: t(tab.titleKey) })))
 
 const DESKTOP_BREAKPOINT = 900
 const isDesktop = ref(false)
@@ -150,7 +146,11 @@ const primaryActionLabel = computed(() => {
 })
 
 const isTabActive = (path: string) => route.path === path ||
-    (path === '/profile' && route.path.startsWith('/lifeareas'))
+    (path === '/profile' && route.path === '/navigation')
+const isMobileTabActive = (path: string) => path === '/more'
+    ? route.path === '/more' || (!navigation.panelTabs.some(tab => tab.route === route.path) && route.path !== '/navigation') ||
+      (route.path === '/navigation' && !navigation.config.panel.includes('profile'))
+    : isTabActive(path)
 
 const createPrimary = () => {
     if (!canCreatePrimary.value) return
@@ -209,8 +209,8 @@ const createPrimary = () => {
         <main ref="contentRef" data-scroll-container class="content" :class="{ 'content--desktop': isDesktop }" @scroll="onContentScroll">
             <div class="content-frame">
                 <RouterView v-slot="{ Component }">
-                    <KeepAlive :include="tabViewNames">
-                        <Transition :name="'tab-slide-' + slideDirection" mode="out-in">
+                    <Transition :name="'tab-slide-' + slideDirection" mode="out-in">
+                        <KeepAlive :include="tabViewNames">
                             <component :is="Component" :key="route.path"
                                 @edit-task="(task: TaskDTO | null) => editContext = { type: 'task', item: task }"
                                 @edit-habit="(habit: HabitDTO | null) => editContext = { type: 'habit', item: habit }"
@@ -218,8 +218,8 @@ const createPrimary = () => {
                                 @edit-lifearea="(area: LifeAreaDTO | null) => editContext = { type: 'lifearea', item: area }"
                                 @edit-goal="(goal: GoalDTO | null) => editContext = { type: 'goal', item: goal }"
                                 @edit-journal="(entry: JournalEntryDTO | null) => editContext = { type: 'journal', item: entry }" />
-                        </Transition>
-                    </KeepAlive>
+                        </KeepAlive>
+                    </Transition>
                 </RouterView>
             </div>
         </main>
@@ -237,21 +237,13 @@ const createPrimary = () => {
         <JournalEntryEditDialog v-if="editContext && editContext.type === 'journal'" :entry="editContext.item"
             @close="editContext = null" />
 
-        <nav v-if="!isDesktop" class="mobile-tabs" :aria-label="t('navigation.main')">
-            <RouterLink v-for="tab in leftTabs" :key="tab.route" :to="tab.route" class="tab"
-                :class="{ 'tab--active': isTabActive(tab.route) }" :aria-label="tab.label">
-                <i :class="tab.icon" aria-hidden="true" />
-                <span class="tab-label">{{ tab.label }}</span>
-            </RouterLink>
-            <div class="tab-create-slot">
-                <Button class="tab-create" icon="pi pi-plus" :disabled="!canCreatePrimary"
-                    :aria-label="canCreatePrimary ? primaryActionLabel : t('navigation.createUnavailable')"
-                    :title="canCreatePrimary ? primaryActionLabel : t('navigation.createUnavailable')"
-                    @click="createPrimary" />
-            </div>
-            <RouterLink v-for="tab in rightTabs" :key="tab.route" :to="tab.route" class="tab"
-                :class="{ 'tab--active': isTabActive(tab.route) }" :aria-label="tab.label"
-                :aria-current="isTabActive(tab.route) ? 'page' : undefined">
+        <Button v-if="!isDesktop && canCreatePrimary" class="mobile-create" icon="pi pi-plus"
+            :aria-label="primaryActionLabel" @click="createPrimary" />
+        <nav v-if="!isDesktop" class="mobile-tabs" :aria-label="t('navigation.main')"
+            :style="{ gridTemplateColumns: `repeat(${mobileTabs.length}, minmax(0, 1fr))` }">
+            <RouterLink v-for="tab in mobileTabs" :key="tab.route" :to="tab.route" class="tab"
+                :class="{ 'tab--active': isMobileTabActive(tab.route) }" :aria-label="tab.label"
+                :aria-current="isMobileTabActive(tab.route) ? 'page' : undefined">
                 <i :class="tab.icon" aria-hidden="true" />
                 <span class="tab-label">{{ tab.label }}</span>
             </RouterLink>
@@ -339,7 +331,6 @@ const createPrimary = () => {
 
 .mobile-tabs {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
     align-items: center;
     flex-shrink: 0;
     min-height: calc(64px + env(safe-area-inset-bottom, 0px));
@@ -370,34 +361,24 @@ const createPrimary = () => {
     border-bottom-color: var(--p-primary-color);
 }
 
-.tab-create-slot {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.tab-create.p-button {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    flex: 0 0 44px;
+.mobile-create.p-button {
+    position: absolute;
+    right: 1rem;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+    z-index: 9;
+    width: 48px;
+    height: 48px;
     padding: 0;
     border-radius: 50%;
 }
 
 .tab-label {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    text-align: center;
     max-width: 100%;
     font-size: 0.7rem;
 }
 
-@media (max-width: 420px) {
-    .tab-label {
-        display: none;
-    }
-}
 
 @media (max-width: 899px) {
     .main-layout {
@@ -433,6 +414,7 @@ const createPrimary = () => {
 
     .content-frame {
         padding-top: 8px;
+        padding-bottom: 76px;
     }
 }
 

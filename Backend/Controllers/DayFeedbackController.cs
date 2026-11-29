@@ -12,6 +12,21 @@ namespace LifeHub.Controllers;
 [Route("api/day-feedback")]
 public class DayFeedbackController(ApplicationContext context) : ControllerBase
 {
+    [HttpGet]
+    [ProducesResponseType(typeof(List<DayFeedbackDTO>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<List<DayFeedbackDTO>>> GetMonth([FromQuery] int year, [FromQuery] int month)
+    {
+        if (year is < 1 or > 9999 || month is < 1 or > 12) return BadRequest();
+        var first = new DateOnly(year, month, 1);
+        var last = new DateOnly(year, month, DateTime.DaysInMonth(year, month));
+        var userId = User.GetUserId();
+        var feedback = await context.DayFeedbacks.AsNoTracking()
+            .Where(f => f.UserId == userId && f.Date >= first && f.Date <= last)
+            .OrderBy(f => f.Date).ToListAsync();
+        return feedback.Select(f => f.ToDTO()).ToList();
+    }
+
     [HttpGet("{date}")]
     [ProducesResponseType(typeof(DayFeedbackDTO), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

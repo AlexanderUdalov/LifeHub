@@ -19,7 +19,7 @@
     "startTasks": "The app opens Tasks on launch, regardless of tab order."
   },
   "dayReview": {
-    "title": "Day review", "subtitle": "Your assessment of the day", "today": "Today",
+    "title": "Day review", "subtitle": "Your assessment of the day", "today": "Today", "yesterday": "Yesterday",
     "calendar": "Day rating calendar", "previousMonth": "Previous month", "nextMonth": "Next month",
     "ratingLabel": "Rated {score} out of 10", "noScore": "No rating", "hasNote": "Has a note",
     "scale": "Rating 0–10 · — no rating", "loading": "Loading ratings…",
@@ -30,6 +30,7 @@
   "dayFeedback": {
     "title": "How was your day?",
     "subtitle": "How satisfied are you with today?",
+    "yesterdaySubtitle": "How satisfied are you with yesterday?",
     "date": "Day feedback date",
     "score": "Day rating",
     "worst": "0 — A very hard day",

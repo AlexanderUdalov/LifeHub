@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayScoreEmoji, monthCalendar } from '../dayReview'
+import { canEditDayFeedback, dayScoreEmoji, monthCalendar, previousDay } from '../dayReview'
 
 describe('day review calendar', () => {
   it('aligns a Sunday start after six empty weekdays', () => {
@@ -18,5 +18,26 @@ describe('day review calendar', () => {
     expect(dayScoreEmoji(0)).toBe('😭')
     expect(dayScoreEmoji(10)).toBe('🥳')
     expect(dayScoreEmoji(-1)).toBe('—')
+  })
+})
+
+describe('day feedback editing window', () => {
+  it.each([
+    ['2026-12-01', '2026-11-30'],
+    ['2027-01-01', '2026-12-31'],
+    ['2028-03-01', '2028-02-29'],
+    ['2026-03-01', '2026-02-28'],
+    ['2026-03-30', '2026-03-29'],
+  ])('allows today and yesterday across calendar boundaries (%s)', (today, yesterday) => {
+    expect(previousDay(today)).toBe(yesterday)
+    expect(canEditDayFeedback(today, today)).toBe(true)
+    expect(canEditDayFeedback(yesterday, today)).toBe(true)
+    expect(canEditDayFeedback(previousDay(yesterday), today)).toBe(false)
+  })
+
+  it('rejects future dates and expires yesterday after midnight', () => {
+    expect(canEditDayFeedback('2026-12-02', '2026-12-01')).toBe(false)
+    expect(canEditDayFeedback('2026-11-30', '2026-12-01')).toBe(true)
+    expect(canEditDayFeedback('2026-11-30', '2026-12-02')).toBe(false)
   })
 })

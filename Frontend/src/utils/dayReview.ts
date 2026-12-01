@@ -1,4 +1,14 @@
-import { toDateOnlyString } from './dateOnly'
+import { fromDateOnlyString, toDateOnlyString } from './dateOnly'
+
+export function previousDay(date: string): string {
+  const previous = fromDateOnlyString(date)
+  previous.setDate(previous.getDate() - 1)
+  return toDateOnlyString(previous)
+}
+
+export function canEditDayFeedback(date: string, today: string): boolean {
+  return date === today || date === previousDay(today)
+}
 
 const emojis = ['😭', '😞', '😔', '🙁', '😕', '😐', '🙂', '😊', '😄', '🤩', '🥳']
 export function dayScoreEmoji(score: number | string) { return emojis[Number(score)] ?? '—' }

@@ -8,7 +8,7 @@ import BaseDrawer from '@/components/base/BaseDrawer.vue'
 import DayFeedbackCard from '@/components/DayFeedbackCard.vue'
 import { getDayFeedbackMonth, type DayFeedbackDTO } from '@/api/DayFeedbackAPI'
 import { fromDateOnlyString, toDateOnlyString } from '@/utils/dateOnly'
-import { dayScoreEmoji, monthCalendar } from '@/utils/dayReview'
+import { canEditDayFeedback, dayScoreEmoji, monthCalendar, previousDay } from '@/utils/dayReview'
 
 const { t, locale } = useI18n()
 const now = new Date()
@@ -30,6 +30,10 @@ const monthLabel = computed(() => new Intl.DateTimeFormat(locale.value, { month:
 const weekdays = computed(() => Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(locale.value, { weekday: 'short' }).format(new Date(2026, 10, 23 + i))))
 const selected = computed(() => entries.value[selectedDate.value])
 const selectedToday = computed(() => selectedDate.value === today.value)
+const yesterday = computed(() => previousDay(today.value))
+const selectedEditable = computed(() => canEditDayFeedback(selectedDate.value, today.value))
+const selectedHeading = computed(() => selectedToday.value ? t('dayReview.today')
+  : selectedDate.value === yesterday.value ? t('dayReview.yesterday') : selectedLabel.value)
 const selectedLabel = computed(() => new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'long' }).format(fromDateOnlyString(selectedDate.value)))
 const selectedWeekday = computed(() => new Intl.DateTimeFormat(locale.value, { weekday: 'long' }).format(fromDateOnlyString(selectedDate.value)))
 const previousDisabled = computed(() => year.value === 1900 && month.value === 0)
@@ -62,8 +66,12 @@ function refreshToday() {
 }
 
 function goToday() {
-  const date = fromDateOnlyString(today.value)
-  selectedDate.value = today.value
+  goDate(today.value)
+}
+
+function goDate(value: string) {
+  const date = fromDateOnlyString(value)
+  selectedDate.value = value
   year.value = date.getFullYear()
   month.value = date.getMonth()
 }
@@ -80,7 +88,7 @@ function changeMonth(delta: number) {
 
 function edit(focusNote = false) {
   refreshToday()
-  if (!selectedToday.value || loading.value || loadError.value) return
+  if (!selectedEditable.value || loading.value || loadError.value) return
   editorOpen.value = true
   noteFocus.value = focusNote
 }
@@ -95,6 +103,7 @@ function saved(entry: DayFeedbackDTO) {
 
 function focus() { refreshToday(); if (active) void loadMonth() }
 watch([year, month], () => { editorOpen.value = false; if (active) void loadMonth() })
+watch(selectedDate, () => { editorOpen.value = false })
 onMounted(() => {
   timer = setInterval(refreshToday, 60_000)
   window.addEventListener('focus', focus)
@@ -111,7 +120,10 @@ onBeforeUnmount(() => { ++version; clearInterval(timer); window.removeEventListe
         <h1 class="ds-page-header">{{ t('dayReview.title') }}</h1>
         <p class="day-review-hint">{{ t('dayReview.subtitle') }}</p>
       </div>
-      <Button :label="t('dayReview.today')" text @click="goToday" />
+      <div class="day-review-shortcuts">
+        <Button :label="t('dayReview.yesterday')" text @click="goDate(yesterday)" />
+        <Button :label="t('dayReview.today')" text @click="goToday" />
+      </div>
     </header>
 
     <section class="day-calendar" :aria-label="t('dayReview.calendar')" :aria-busy="loading">
@@ -154,30 +166,31 @@ onBeforeUnmount(() => { ++version; clearInterval(timer); window.removeEventListe
     <section v-else-if="!loading" class="day-detail" aria-live="polite">
       <div class="day-detail-heading">
         <div>
-          <h2>{{ selectedToday ? t('dayReview.today') : selectedLabel }}</h2>
-          <p class="day-review-hint">{{ selectedToday ? `${selectedLabel} · ${selectedWeekday}` : selectedWeekday }}</p>
+          <h2>{{ selectedHeading }}</h2>
+          <p class="day-review-hint">{{ selectedEditable ? `${selectedLabel} · ${selectedWeekday}` : selectedWeekday }}</p>
         </div>
         <span v-if="selected" class="day-detail-score"><span aria-hidden="true">{{ dayScoreEmoji(selected.score!) }}</span> {{ selected.score }} / 10</span>
       </div>
       <p v-if="selected?.note" class="day-detail-note">{{ selected.note }}</p>
-      <div v-else-if="selectedToday" class="day-detail-actions">
+      <div v-else-if="selectedEditable" class="day-detail-actions">
         <Button v-if="!selected" :label="t('dayReview.rate')" icon="pi pi-face-smile" @click="edit()" />
         <Button :label="t('dayReview.addNote')" icon="pi pi-pencil" severity="secondary" outlined @click="edit(true)" />
       </div>
       <p v-else class="day-detail-placeholder"><i class="pi pi-book" aria-hidden="true" />{{ selectedDate > today ? t('dayReview.future') : t('dayReview.noNote') }}</p>
-      <Button v-if="selectedToday && selected" :label="t('dayReview.edit')" text class="day-detail-edit" @click="edit()" />
+      <Button v-if="selectedEditable && selected" :label="t('dayReview.edit')" text class="day-detail-edit" @click="edit()" />
     </section>
 
     <BaseDrawer v-if="editorOpen" v-model:visible="editorOpen">
-      <template #header><span>{{ t('dayReview.today') }} · {{ selectedLabel }}</span></template>
-      <DayFeedbackCard :show-discuss="false" :focus-note="noteFocus" @saved="saved" />
+      <template #header><span>{{ selectedHeading }} · {{ selectedLabel }}</span></template>
+      <DayFeedbackCard :date="selectedDate" :show-discuss="false" :focus-note="noteFocus" @saved="saved" />
     </BaseDrawer>
   </div>
 </template>
 
 <style scoped>
 .day-review { max-width: 42rem; margin: 0 auto; padding: 0 var(--ds-space-3) var(--ds-space-5); }
-.day-review-header { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); margin-bottom: var(--ds-space-4); }
+.day-review-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ds-space-2); margin-bottom: var(--ds-space-4); }
+.day-review-shortcuts { display: flex; gap: var(--ds-space-1); }
 .day-review-header h1 { text-align: left; margin-bottom: var(--ds-space-1); }
 .day-review-hint { color: var(--p-text-muted-color); font-size: var(--ds-font-size-xs); margin: 0; }
 .day-calendar { padding: var(--ds-space-2); border: 1px solid var(--p-content-border-color); border-radius: var(--ds-radius-lg); background: var(--p-card-background); }

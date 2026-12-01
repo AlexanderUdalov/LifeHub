@@ -7,20 +7,22 @@ import Textarea from 'primevue/textarea'
 import BaseCard from '@/components/base/BaseCard.vue'
 import { getDayFeedback, saveDayFeedback, type DayFeedbackDTO } from '@/api/DayFeedbackAPI'
 import { toDateOnlyString } from '@/utils/dateOnly'
-import { dayScoreEmoji } from '@/utils/dayReview'
+import { canEditDayFeedback, dayScoreEmoji } from '@/utils/dayReview'
 
-const props = withDefaults(defineProps<{ showDiscuss?: boolean; focusNote?: boolean }>(), { showDiscuss: true, focusNote: false })
+const props = withDefaults(defineProps<{ date?: string; showDiscuss?: boolean; focusNote?: boolean }>(), { showDiscuss: true, focusNote: false })
 
 const { t } = useI18n()
 const emit = defineEmits<{
   (e: 'discuss', feedback: { score: number; note: string }): void
   (e: 'saved', feedback: DayFeedbackDTO): void
 }>()
-const dateKey = ref(toDateOnlyString(new Date()))
+const today = ref(toDateOnlyString(new Date()))
+const dateKey = computed(() => props.date ?? today.value)
+const isToday = computed(() => dateKey.value === today.value)
 let dateTimer: ReturnType<typeof setInterval> | undefined
 
 function refreshToday() {
-  dateKey.value = toDateOnlyString(new Date())
+  today.value = toDateOnlyString(new Date())
 }
 
 onMounted(() => {
@@ -42,7 +44,7 @@ let loadVersion = 0
 
 const emoji = computed(() => dayScoreEmoji(score.value))
 const unchanged = computed(() => saved.value?.score === score.value && (saved.value?.note ?? '') === note.value.trim())
-const disabled = computed(() => loading.value || saving.value || loadFailed.value || !dateKey.value)
+const disabled = computed(() => loading.value || saving.value || loadFailed.value || !canEditDayFeedback(dateKey.value, today.value))
 
 async function loadFeedback() {
   const version = ++loadVersion
@@ -110,9 +112,9 @@ async function discuss() {
       <form class="day-feedback__form" :aria-busy="loading || saving" @submit.prevent="save">
         <div class="day-feedback__header">
           <h2 class="day-feedback__title">{{ t('dayFeedback.title') }}</h2>
-          <span class="day-feedback__hint">{{ t('reflection.period1') }}</span>
+          <span class="day-feedback__hint">{{ t(isToday ? 'dayReview.today' : 'dayReview.yesterday') }} · {{ dateKey }}</span>
         </div>
-        <p class="day-feedback__hint">{{ t('dayFeedback.subtitle') }}</p>
+        <p class="day-feedback__hint">{{ t(isToday ? 'dayFeedback.subtitle' : 'dayFeedback.yesterdaySubtitle') }}</p>
 
         <div class="day-feedback__rating">
           <span class="day-feedback__emoji" aria-hidden="true">{{ emoji }}</span>
